@@ -22,9 +22,11 @@
 #pragma once
 
 #include <QQuickItem>
+#include <QTimer>
 
 #include "extensions/api/v1/ipluginapiv1.h"
 
+#include "async/asyncable.h"
 #include "global/api/apiutils.h"
 
 #include "modularity/ioc.h"
@@ -92,7 +94,8 @@ class Score;
 //   @P scores               array[mu::engraving::Score]  all currently open scores (read only)
 //---------------------------------------------------------
 
-class PluginAPI : public QQuickItem, public muse::extensions::apiv1::IPluginApiV1, public muse::Contextable
+class PluginAPI : public QQuickItem, public muse::extensions::apiv1::IPluginApiV1, public muse::Contextable,
+    public muse::async::Asyncable
 {
     Q_OBJECT
 
@@ -133,6 +136,16 @@ class PluginAPI : public QQuickItem, public muse::extensions::apiv1::IPluginApiV
     Q_PROPERTY(mu::engraving::apiv1::Score * curScore READ curScore CONSTANT)
     /// List of currently open scores (read only).\n \since MuseScore 3.2
     Q_PROPERTY(QQmlListProperty<mu::engraving::apiv1::Score> scores READ scores)
+    /// Whether playback is currently running (read only)
+    Q_PROPERTY(bool isPlaying READ isPlaying NOTIFY playbackPositionChanged)
+    /// Current playback position in seconds (read only)
+    Q_PROPERTY(qreal playbackPosition READ playbackPosition NOTIFY playbackPositionChanged)
+    /// Current playback position as a raw score tick, accounting for repeats during playback (read only)
+    Q_PROPERTY(int playbackPositionTick READ playbackPositionTick NOTIFY playbackPositionChanged)
+    /// Current playback position as a played tick, including repeat expansion (read only)
+    Q_PROPERTY(int playbackPositionUTick READ playbackPositionUTick NOTIFY playbackPositionChanged)
+    /// Current playback position as a fraction of a whole note (read only)
+    Q_PROPERTY(mu::engraving::apiv1::Fraction * playbackPositionFraction READ playbackPositionFraction NOTIFY playbackPositionChanged)
 
 private:
     muse::ContextInject<muse::actions::IActionsDispatcher> actionsDispatcher = { this };
@@ -511,6 +524,10 @@ signals:
     /// \since MuseScore 3.3
     void scoreStateChanged(const QMap<QString, QVariant>& state);
 
+    /// Notifies plugin about the playback position changing.
+    /// This signal is coalesced to avoid delivering every raw player update to QML.
+    void playbackPositionChanged();
+
 public:
     /// \cond MS_INTERNAL
     PluginAPI(QQuickItem* parent = 0);
@@ -525,6 +542,11 @@ public:
 
     apiv1::Score* curScore() const;
     QQmlListProperty<apiv1::Score> scores();
+    bool isPlaying() const;
+    qreal playbackPosition() const;
+    int playbackPositionTick() const;
+    int playbackPositionUTick() const;
+    apiv1::Fraction* playbackPositionFraction() const;
     // /// \endcond
 
     Q_INVOKABLE apiv1::Score* newScore(const QString& name, const QString& part, int measures);
@@ -591,6 +613,8 @@ public:
 
 private:
     mu::engraving::Score* currentScore() const;
+    void initPlaybackPositionNotifications();
+    void schedulePlaybackPositionChanged();
 
     muse::api::IApiEngine* m_engine = nullptr;
     QString m_pluginType;
@@ -601,6 +625,7 @@ private:
     QString m_thumbnailName;
     QString m_categoryCode;
     muse::async::Notification m_closeRequested;
+    QTimer m_playbackPositionChangedTimer;
 };
 
 #undef DECLARE_API_ENUM2

@@ -49,7 +49,13 @@ set(CPACK_CREATE_DESKTOP_LINKS "${MUSESCORE_EXECUTABLE_NAME}" "${MUSE_APP_TITLE_
 set(CPACK_GENERATOR "WIX")
 
 file(TO_CMAKE_PATH $ENV{PROGRAMFILES} PROGRAMFILES)
-set(CPACK_WIX_ROOT "${PROGRAMFILES}/WiX Toolset v3.11")
+file(TO_CMAKE_PATH "$ENV{ProgramFiles\(x86\)}" PROGRAMFILES_X86)
+if(NOT CPACK_WIX_ROOT)
+    set(CPACK_WIX_ROOT "${PROGRAMFILES}/WiX Toolset v3.11")
+    if(NOT EXISTS "${CPACK_WIX_ROOT}/bin/candle.exe" AND PROGRAMFILES_X86)
+        set(CPACK_WIX_ROOT "${PROGRAMFILES_X86}/WiX Toolset v3.11")
+    endif()
+endif()
 
 # Use custom version of WIX.template.in
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/buildscripts/packaging/Windows/Installer" ${CMAKE_MODULE_PATH})
@@ -72,6 +78,14 @@ set(CPACK_WIX_UI_BANNER "${PROJECT_SOURCE_DIR}/buildscripts/packaging/Windows/In
 set(CPACK_WIX_UI_DIALOG "${PROJECT_SOURCE_DIR}/buildscripts/packaging/Windows/Installer/installer_background_wix.png")
 set(CPACK_WIX_PROGRAM_MENU_FOLDER "${MUSE_APP_TITLE_VERSION}")
 set(CPACK_WIX_EXTENSIONS "WixUtilExtension")
+
+file(GLOB MUSESCORE_PREBUILT_RUNTIME_DLLS
+    "${PROJECT_BINARY_DIR}/_deps/*/bin/*.dll"
+)
+
+if(MUSESCORE_PREBUILT_RUNTIME_DLLS)
+    install(FILES ${MUSESCORE_PREBUILT_RUNTIME_DLLS} DESTINATION bin)
+endif()
 
 # Extra CPack variables
 list(APPEND CPACK_WIX_CANDLE_EXTRA_FLAGS

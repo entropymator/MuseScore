@@ -34,12 +34,25 @@ if (MUE_COMPILE_USE_SYSTEM_HARFBUZZ)
     endif()
 endif()
 
+set(local_path ${PROJECT_BINARY_DIR}/_deps/harfbuzz)
+
+if (WIN32
+    AND EXISTS "${local_path}/.prebuilt"
+    AND EXISTS "${local_path}/lib/harfbuzz.lib"
+    AND EXISTS "${local_path}/bin/harfbuzz.dll"
+    AND EXISTS "${local_path}/include/harfbuzz/hb.h"
+)
+    message(STATUS "Using prebuilt HarfBuzz: ${local_path}")
+    set(HARFBUZZ_LIBRARIES "${local_path}/lib/harfbuzz.lib")
+    set(HARFBUZZ_INCLUDE_DIRS "${local_path}/include/harfbuzz" "${local_path}/include")
+    return()
+endif()
+
 # If not MUE_COMPILE_USE_SYSTEM_HARFBUZZ, or if it was not found,
 # download and build harfbuzz
 
 set(REMOTE_ROOT_URL https://raw.githubusercontent.com/musescore/muse_deps/main)
 set(remote_url ${REMOTE_ROOT_URL}/harfbuzz/12.3.0)
-set(local_path ${PROJECT_BINARY_DIR}/_deps/harfbuzz)
 if (NOT EXISTS ${local_path}/harfbuzz.cmake)
     file(MAKE_DIRECTORY ${local_path})
     file(DOWNLOAD ${remote_url}/harfbuzz.cmake ${local_path}/harfbuzz.cmake

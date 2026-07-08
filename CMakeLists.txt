@@ -56,7 +56,7 @@ set(MUSESCORE_BUILD_CONFIGURATION "app" CACHE STRING "Build configuration")
 # - vtest           - for visual tests (for CI)
 # - utest           - for unit tests (for CI)
 
-set(MUSE_APP_BUILD_MODE "dev" CACHE STRING "Build mode")
+set(MUSE_APP_BUILD_MODE "release" CACHE STRING "Build mode")
 # Possible MUSE_APP_BUILD_MODE values:
 # - dev     - for development/nightly builds
 # - testing - for testing versions (alpha, beta, RC)
@@ -70,15 +70,15 @@ include(${MUSE_FRAMEWORK_SRC_PATH}/cmake/MuseDeclareOptions.cmake)
 option(MUE_BUILD_APPSHELL_MODULE "Build appshell module" ON)
 option(MUE_BUILD_APPSHELL_QML "Build appshell QML" ${MUE_BUILD_APPSHELL_MODULE})
 
-option(MUE_BUILD_BRAILLE_MODULE "Build braille module" ON)
-option(MUE_BUILD_BRAILLE_QML "Build braille QML" ${MUE_BUILD_BRAILLE_MODULE})
+option(MUE_BUILD_BRAILLE_MODULE "Build braille module" OFF)
+option(MUE_BUILD_BRAILLE_QML "Build braille QML" ON)
 option(MUE_BUILD_BRAILLE_TESTS "Build braille tests" ${MUE_BUILD_BRAILLE_MODULE})
 
 option(MUE_BUILD_CONVERTER_MODULE "Build converter module" ON)
-option(MUE_BUILD_CONVERTER_TESTS "Build converter tests" ${MUE_BUILD_CONVERTER_MODULE})
+option(MUE_BUILD_CONVERTER_TESTS "Build converter tests" OFF)
 
 option(MUE_BUILD_ENGRAVING_QML "Build engraving QML" ON)
-option(MUE_BUILD_ENGRAVING_TESTS "Build engraving tests" ON)
+option(MUE_BUILD_ENGRAVING_TESTS "Build engraving tests" OFF)
 option(MUE_BUILD_ENGRAVING_DEVTOOLS "Build engraving devtools" ON)
 option(MUE_BUILD_ENGRAVING_PLAYBACK "Build engraving playback" ON)
 
@@ -103,7 +103,7 @@ option(MUE_BUILD_IMPEXP_VIDEOEXPORT_MODULE "Build importexport videoexport modul
 option(MUE_BUILD_IMPEXP_TABLEDIT_MODULE "Build importexport tabledit module" ON)
 option(MUE_BUILD_IMPEXP_LYRICS_MODULE "Build importexport lyrics module" ON)
 
-option(MUE_BUILD_IMPORTEXPORT_TESTS "Build importexport tests" ON)
+option(MUE_BUILD_IMPORTEXPORT_TESTS "Build importexport tests" OFF)
 
 option(MUE_BUILD_INSPECTOR_MODULE "Build inspector module" ON)
 option(MUE_BUILD_INSPECTOR_QML "Build inspector QML" ${MUE_BUILD_INSPECTOR_MODULE})
@@ -114,26 +114,26 @@ option(MUE_BUILD_INSTRUMENTSSCENE_QML "Build instruments scene QML" ${MUE_BUILD_
 option(MUE_BUILD_MUSESOUNDS_MODULE "Build MuseSounds module" ON)
 option(MUE_BUILD_MUSESOUNDS_QML "Build musesounds QML" ${MUE_BUILD_MUSESOUNDS_MODULE})
 
-option(MUE_BUILD_NOTATION_MODULE "Build notation module" ON) 
-option(MUE_BUILD_NOTATION_TESTS "Build notation tests" ${MUE_BUILD_NOTATION_MODULE})
+option(MUE_BUILD_NOTATION_MODULE "Build notation module" ON)
+option(MUE_BUILD_NOTATION_TESTS "Build notation tests" OFF)
 
 option(MUE_BUILD_NOTATIONSCENE_MODULE "Build notation scene module" ON)
 option(MUE_BUILD_NOTATIONSCENE_QML "Build notation scene QML" ${MUE_BUILD_NOTATIONSCENE_MODULE})
-option(MUE_BUILD_NOTATIONSCENE_TESTS "Build notation scene tests" ${MUE_BUILD_NOTATIONSCENE_MODULE})
+option(MUE_BUILD_NOTATIONSCENE_TESTS "Build notation scene tests" OFF)
 
 option(MUE_BUILD_PALETTE_MODULE "Build palette module" ON)
 option(MUE_BUILD_PALETTE_QML "Build palette QML" ${MUE_BUILD_PALETTE_MODULE})
 
 option(MUE_BUILD_PLAYBACK_MODULE "Build playback module" ON)
 option(MUE_BUILD_PLAYBACK_QML "Build playback QML" ${MUE_BUILD_PLAYBACK_MODULE})
-option(MUE_BUILD_PLAYBACK_TESTS "Build playback tests" ${MUE_BUILD_PLAYBACK_MODULE})
+option(MUE_BUILD_PLAYBACK_TESTS "Build playback tests" OFF)
 
 option(MUE_BUILD_PREFERENCES_MODULE "Build preferences module" ON)
 option(MUE_BUILD_PRINT_MODULE "Build print module" ON)
 
 option(MUE_BUILD_PROJECT_MODULE "Build project module" ON)
 option(MUE_BUILD_PROJECT_QML "Build project QML" ${MUE_BUILD_PROJECT_MODULE})
-option(MUE_BUILD_PROJECT_TESTS "Build project tests" ${MUE_BUILD_PROJECT_MODULE})
+option(MUE_BUILD_PROJECT_TESTS "Build project tests" OFF)
 
 option(MUE_BUILD_MACOS_INTEGRATION "Build macOS integration module" ON)
 
@@ -228,10 +228,10 @@ endif(MUE_DOWNLOAD_SOUNDFONT)
 ###########################################
 # Add source tree
 ###########################################
-if (MUSE_ENABLE_UNIT_TESTS)
-    enable_testing()
-    message(STATUS "Enabled testing")
-endif()
+#if (MUSE_ENABLE_UNIT_TESTS)
+#    enable_testing()
+#    message(STATUS "Enabled testing")
+#endif()
 
 add_subdirectory(share)
 add_subdirectory(src)

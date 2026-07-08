@@ -30,6 +30,8 @@
 #include "engraving/dom/interval.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/types/types.h"
+#include "notation/imasternotation.h"
+#include "notation/inotationplayback.h"
 
 // api
 #include "engravingapiv1.h"
@@ -44,6 +46,18 @@
 
 using namespace mu::engraving;
 using namespace mu::engraving::apiv1;
+
+static constexpr int PLAYBACK_POSITION_NOTIFY_INTERVAL_MS = 33;
+
+static mu::notation::INotationPlaybackPtr currentNotationPlayback(const std::shared_ptr<mu::context::IGlobalContext>& context)
+{
+    if (!context || !context->currentNotation()) {
+        return nullptr;
+    }
+
+    const mu::notation::IMasterNotationPtr masterNotation = context->currentNotation()->masterNotation();
+    return masterNotation ? masterNotation->playback() : nullptr;
+}
 
 Enum* PluginAPI::elementTypeEnum = nullptr;
 Enum* PluginAPI::accidentalTypeEnum = nullptr;
@@ -237,6 +251,7 @@ PluginAPI::PluginAPI(QQuickItem* parent)
     : QQuickItem(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
 {
     setRequiresScore(true); // by default plugins require a score to work
+    initPlaybackPositionNotifications();
 }
 
 apiv1::Score* PluginAPI::curScore() const
@@ -255,6 +270,51 @@ QQmlListProperty<apiv1::Score> PluginAPI::scores()
     static std::vector<mu::engraving::Score*> scores;
 
     return wrapContainerProperty<Score>(this, scores);
+}
+
+bool PluginAPI::isPlaying() const
+{
+    const auto ctx = context();
+    const mu::context::IPlaybackStatePtr state = ctx ? ctx->playbackState() : nullptr;
+    return state ? state->playbackStatus() == muse::audio::PlaybackStatus::Running : false;
+}
+
+qreal PluginAPI::playbackPosition() const
+{
+    const auto ctx = context();
+    const mu::context::IPlaybackStatePtr state = ctx ? ctx->playbackState() : nullptr;
+    return state ? static_cast<qreal>(state->playbackPosition()) : 0.0;
+}
+
+int PluginAPI::playbackPositionTick() const
+{
+    const auto ctx = context();
+    const mu::context::IPlaybackStatePtr state = ctx ? ctx->playbackState() : nullptr;
+    const mu::notation::INotationPlaybackPtr playback = currentNotationPlayback(ctx);
+
+    if (!state || !playback) {
+        return 0;
+    }
+
+    return playback->secToTick(state->playbackPosition());
+}
+
+int PluginAPI::playbackPositionUTick() const
+{
+    const auto ctx = context();
+    const mu::context::IPlaybackStatePtr state = ctx ? ctx->playbackState() : nullptr;
+    const mu::notation::INotationPlaybackPtr playback = currentNotationPlayback(ctx);
+
+    if (!state || !playback) {
+        return 0;
+    }
+
+    return playback->secToPlayedTick(state->playbackPosition());
+}
+
+apiv1::Fraction* PluginAPI::playbackPositionFraction() const
+{
+    return wrap(mu::engraving::Fraction::fromTicks(playbackPositionTick()));
 }
 
 //---------------------------------------------------------
@@ -486,6 +546,44 @@ void PluginAPI::quit()
 {
     emit closeRequested();
     m_closeRequested.notify();
+}
+
+void PluginAPI::initPlaybackPositionNotifications()
+{
+    m_playbackPositionChangedTimer.setSingleShot(true);
+    m_playbackPositionChangedTimer.setInterval(PLAYBACK_POSITION_NOTIFY_INTERVAL_MS);
+    QObject::connect(&m_playbackPositionChangedTimer, &QTimer::timeout, this, [this]() {
+        emit playbackPositionChanged();
+    });
+
+    const auto ctx = context();
+    if (!ctx) {
+        return;
+    }
+
+    const mu::context::IPlaybackStatePtr state = ctx->playbackState();
+    if (!state) {
+        return;
+    }
+
+    state->playbackPositionChanged().onReceive(this, [this](muse::audio::secs_t) {
+        schedulePlaybackPositionChanged();
+    });
+
+    state->playbackStatusChanged().onReceive(this, [this](muse::audio::PlaybackStatus) {
+        schedulePlaybackPositionChanged();
+    });
+
+    ctx->currentNotationChanged().onNotify(this, [this]() {
+        schedulePlaybackPositionChanged();
+    });
+}
+
+void PluginAPI::schedulePlaybackPositionChanged()
+{
+    if (!m_playbackPositionChangedTimer.isActive()) {
+        m_playbackPositionChangedTimer.start();
+    }
 }
 
 mu::engraving::Score* PluginAPI::currentScore() const
